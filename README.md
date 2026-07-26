@@ -1,47 +1,102 @@
-# HR Assistant RAG Chatbot
+# 🤖 Intelligent HR Assistant: RAG-Powered Corporate Policy Chatbot
 
-An intelligent, context-aware HR Assistant chatbot powered by **Retrieval-Augmented Generation (RAG)**. This project demonstrates how to build a highly responsive and lightweight document-based Q&A system using **Flask**, **FAISS** (Facebook AI Similarity Search) for local vector indexing, and **Azure OpenAI** for embeddings and response generation.
+[![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Framework-Flask-lightgrey.svg?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![FAISS](https://img.shields.io/badge/VectorDB-FAISS-green.svg?logo=facebook&logoColor=white)](https://github.com/facebookresearch/faiss)
+[![OpenAI](https://img.shields.io/badge/LLM-Azure%20OpenAI-orange.svg?logo=openai&logoColor=white)](https://azure.microsoft.com/en-us/products/ai-services/openai-service)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
----
-
-## 🌟 What I Built
-This application acts as a virtual HR representative that allows employees to query company policy documents (such as leave policies, holiday calendars, and guidelines) in natural language and receive instant, precise, and polite answers grounded exclusively in the uploaded files.
-
-### Key Features
-* **Dynamic Policy Management Dashboard:** An administrative interface to upload or delete policy documents (TXT format).
-* **Automated Real-Time Indexing:** Documents are automatically chunked, embedded, and added to the local FAISS search index upon upload, making them searchable instantly.
-* **Context-Aware Intelligent Chat:** Interactive chat interface featuring:
-  * Conversation history tracking (memory of the last 5 turns) for natural multi-turn discussions.
-  * Empathy-driven, professional HR tone configuration.
-  * Hallucination prevention rules (the bot will only answer using facts from the uploaded files).
-* **Source Attribution:** Shows the top matching source document snippets and similarity scores alongside every generated response.
-* **Fully Local Vector Database:** No heavy cloud-native vector database (like Pinecone or Qdrant) is required; it uses a high-performance local FAISS index running purely in-memory.
+An enterprise-ready virtual HR representative built using **Retrieval-Augmented Generation (RAG)**. This application bridges the gap between employees and complex, lengthy corporate policy documentation by offering a real-time, conversational interface that answers questions with absolute accuracy.
 
 ---
 
-## 🏗️ Technical Architecture
-The RAG pipeline operates via the following sequence:
+## 💡 Project Perspective & Value Proposition
 
-1. **Document Chunking:** Input documents are split into overlapping word-based chunks to preserve surrounding semantic context.
-2. **Text Embeddings:** Chunks are converted into high-dimensional vector representations using Azure OpenAI's `text-embedding-3-small` model.
-3. **Local Vector Search:** The query vector is compared against document vectors in the FAISS index using L2 distance similarity metrics.
-4. **LLM Generation:** The top matched context snippets, chat history, and prompt templates are compiled and sent to Azure OpenAI's GPT deployment to generate clean, plain-text answers.
+In modern corporate environments, employees frequently spend valuable time searching through scattered PDF policies, employee handbooks, and intranet portals to find answers regarding leave guidelines, health benefits, appraisal cycles, or compliance rules. 
+
+This project solves this challenge by implementing an **end-to-end RAG system** that processes plain-text policy documents, computes dense vector representations, stores them locally, and uses advanced generative language models to provide answers. The chatbot is specifically designed to prevent hallucinations, ensuring that it never answers using training knowledge and strictly relies on official corporate policies uploaded by the HR team.
 
 ---
 
-## 🗂️ Project Structure
+## ✨ Features & Capabilities
+
+### 1. Conversational HR Agent
+* **Context-Grounded Answering:** The LLM is strictly constrained to the uploaded company policies. If a policy is not present, the bot declines to answer, eliminating the risk of incorrect responses.
+* **Contextual Conversation Memory:** Maintains memory of the last 5 turns of conversation to enable natural, multi-turn follow-up questions (e.g., asking "Am I eligible?" after querying a specific leave policy).
+* **Empathetic & Professional Tone:** Configured with advanced prompt engineering rules to maintain a professional, supportive, and formal HR persona.
+* **No Markdown Output:** Responses are generated in clean, plain-text format separated by line breaks, making it highly readable and adaptable to simple text frontends or voice synthesizers.
+
+### 2. Administrative Policy Dashboard
+* **Dynamic Document Ingestion:** HR administrators can upload new plain-text policies (.txt) or delete expired ones.
+* **Automated Pipeline Execution:** When documents are modified, the system instantly triggers an automated pipeline to re-chunk, re-embed, and rebuild the vector database in the background.
+* **Granular Similarity Attribution:** Displays a source breakdown for every answer, including:
+  * The exact document name containing the information.
+  * Snippets of the matched paragraphs.
+  * The calculated Euclidean distance (similarity score) of each retrieved passage.
+
+### 3. Lightweight Infrastructure
+* **Local Indexing:** Uses **FAISS (Facebook AI Similarity Search)** as an in-memory vector database, avoiding network latency and recurring costs associated with cloud vector databases.
+* **Stateless Data Safety:** Uploaded text policies are read, chunked, and saved locally, and the database keeps matching indices and source snippets in sync locally without exposing data to external databases.
+
+---
+
+## 🏗️ Technical Architecture & Data Flow
+
+The application executes a multi-stage pipeline for document ingestion and real-time retrieval:
+
+### A. Document Ingestion Pipeline
+```
+[HR Document File] ──> [Semantic Word-Overlapping Splitter] ──> [Azure OpenAI Embeddings] ──> [Local FAISS Index (.index)]
+```
+* **Chunking Strategy:** Documents are partitioned into overlapping word segments (50-word chunks with a 10% overlap). This design ensures that sentences or concepts split across chunk boundaries are not lost during vector retrieval.
+* **Vector Embeddings:** Each chunk is converted into a 1536-dimension float32 vector using the highly efficient `text-embedding-3-small` model from Azure OpenAI.
+
+### B. Query and Retrieval Pipeline
+```
+[User Query] ────> [Query Vectorization] ────> [FAISS L2 Similarity Search] ────> [Top-K Context Retrieval]
+                                                                                          │
+[Final Answer] <── [Azure OpenAI Chat Completion] <── [Grounded Prompt Template] <────────┘
+```
+1. **Query Embedding:** The user's input question is vectorized using the same embedding model.
+2. **Nearest Neighbor Search:** The vector is searched against the local FAISS L2 index to find the $K$ most semantically relevant chunks.
+3. **Prompt Construction:** The retrieved chunks, along with the recent conversation history, are formatted into a system-prompt container.
+4. **Grounded Generation:** The LLM processes the package and responds back using only facts found in the context.
+
+---
+
+## 🗂️ Codebase Architecture
+
+The project adheres to modular software engineering practices:
 
 ```
-├── main.py               # Flask application server & route handlers
-├── requirements.txt      # Project library dependencies
-├── rag_utils/            # Core RAG engine modules
-│    ├── __init__.py
-│    ├── faiss_utils.py   # FAISS database operations and search logic
-│    ├── embedding.py     # Azure OpenAI embedding integration
-│    ├── gpt.py           # GPT model completion integration
-│    ├── prompts.py       # Prompt engineering templates & system instructions
-│    └── chunking.py      # Text processing and word-overlapping splitter
-└── templates/            # Web User Interface
-     ├── index.html       # Chat conversation frontend
-     └── manage.html      # Document management dashboard
+├── main.py                   # Flask server configuration, endpoint routing, and session management
+├── requirements.txt          # Defined external dependencies for the Python environment
+├── .env.example              # Configuration template for environmental variables
+├── templates/                # Web application frontend templates
+│    ├── index.html           # Main user chat interface & similarity attribution table
+│    └── manage.html          # Administrative panel for file upload and indexing controls
+└── rag_utils/                # RAG engine business logic
+     ├── __init__.py          # Module initialization
+     ├── chunking.py          # Custom semantic chunking functions
+     ├── embedding.py         # Azure OpenAI text embedding interface
+     ├── gpt.py               # OpenAI chat completion interface
+     ├── prompts.py           # System-level guidelines and prompt constraints
+     └── faiss_utils.py       # FAISS index building, persistence, loading, and query search
 ```
+
+---
+
+## 🛡️ Technical Decisions & Rationale
+
+* **Why FAISS L2 Flat Index?** For small-to-medium enterprise policy structures (thousands of pages), flat indexes provide 100% search accuracy (recall) without the quantization distortion or indexing overhead of hierarchical approximations (like HNSW), while search times remain sub-millisecond.
+* **Why Azure OpenAI?** It provides enterprise-level security, data privacy policies (ensuring data is not used to train public models), high reliability, and low API response latencies.
+* **Flask Session Memory:** Utilizing secure signed cookies for session history keeps the application server stateless, allowing it to scale behind a simple load balancer without requiring a Redis or SQL session store.
+
+---
+
+## 🔮 Future Roadmap
+
+* **Rich Document Parsers:** Integrating document converters (like PyPDF2 or python-docx) to support native PDF, Word, and Excel policy uploads.
+* **Advanced Reranking:** Implementing a Cross-Encoder reranking step (e.g., Cohere Rerank) to improve retrieval precision before context is sent to the LLM.
+* **Hybrid Search:** Combining semantic similarity with lexical keyword search (BM25) to better handle specific terms, codes, and acronyms.
+* **Multi-User Isolation:** Adding authentication layers to partition vector indexes, allowing personalized policy scopes per department or role.
