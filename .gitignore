@@ -1,0 +1,7 @@
+.env
+.venv
+venv/
+__pycache__
+vector_db/
+data/
+GenAI Project - RAG - HR Assistant ChatBot.pdf
